@@ -273,7 +273,7 @@
         ],
       },
       {
-        name: 'Obsidian Depths',
+        name: 'Crystal Cavern',
         width: 2800,
         height: 820,
         bgTop: '#241321',
@@ -324,10 +324,22 @@
           { x: 1405, y: 276 },
           { x: 1785, y: 416 },
         ],
+        switches: [
+          { x: 1125, y: 590, targetGate: 0, pressed: false },
+        ],
+        gates: [
+          { x: 2485, y: 120, w: 22, h: 180, open: false },
+        ],
+        hiddenLedges: [
+          { x: 720, y: 310, w: 180, h: 24 },
+        ],
         gems: [
           { x: 190, y: 570 },
           { x: 460, y: 490 },
           { x: 620, y: 495 },
+          { x: 760, y: 265 }, // hidden upper path bonus
+          { x: 810, y: 265 }, // hidden upper path bonus
+          { x: 860, y: 265 }, // hidden upper path bonus
           { x: 785, y: 465 },
           { x: 978, y: 465 },
           { x: 1155, y: 410 },
@@ -573,6 +585,9 @@
       crumbling: raw.crumbling.map((c) => ({ ...c, state: 'solid', timer: 0 })),
       enemies: raw.enemies.map((e) => ({ ...e, w: 30, h: 28, alive: true, squash: 0 })),
       checkpoints: raw.checkpoints.map((cp) => ({ ...cp, active: false })),
+      switches: (raw.switches || []).map((sw) => ({ ...sw, pressed: false })),
+      gates: (raw.gates || []).map((gt) => ({ ...gt, open: false })),
+      hiddenLedges: (raw.hiddenLedges || []).map((hl) => ({ ...hl })),
       gems: raw.gems.map((g) => ({ ...g, collected: false })),
     };
 
@@ -672,6 +687,12 @@
     for (const m of level.moving) list.push(m);
     for (const c of level.crumbling) {
       if (c.state !== 'gone') list.push(c);
+    }
+    for (const gt of level.gates) {
+      if (!gt.open) list.push(gt);
+    }
+    for (const hl of level.hiddenLedges) {
+      list.push(hl);
     }
     return list;
   }
@@ -911,6 +932,24 @@
         score += 100;
         sfx.gem();
         spawnParticles(g.x, g.y, level.accent, 10, 140);
+        updateHUD();
+      }
+    }
+
+    // Environmental switches (unlock gates)
+    for (const sw of level.switches) {
+      if (sw.pressed) continue;
+      if (rectsOverlap(player, { x: sw.x - 10, y: sw.y - 14, w: 36, h: 24 })) {
+        sw.pressed = true;
+        const gate = level.gates[sw.targetGate];
+        if (gate) {
+          gate.open = true;
+          spawnParticles(gate.x + gate.w / 2, gate.y + gate.h / 2, level.accent, 22, 180);
+        }
+        score += 300;
+        sfx.checkpoint();
+        spawnParticles(sw.x + 8, sw.y, '#22d3ee', 16, 140);
+        shake(4, 0.16);
         updateHUD();
       }
     }
@@ -1243,9 +1282,39 @@
 
     // Platforms
     for (const p of level.platforms) drawPlatform(p, 'rock');
+    for (const hl of level.hiddenLedges) {
+      ctx.save();
+      ctx.globalAlpha = 0.72;
+      drawPlatform(hl, 'rock');
+      ctx.restore();
+    }
     for (const m of level.moving) drawPlatform(m, 'moving');
     for (const c of level.crumbling) {
       if (c.state !== 'gone') drawPlatform(c, 'crumble');
+    }
+
+    // Environmental gates
+    for (const gt of level.gates) {
+      if (gt.open) continue;
+      ctx.save();
+      ctx.fillStyle = '#0ea5e9';
+      ctx.shadowColor = '#38bdf8';
+      ctx.shadowBlur = 12;
+      ctx.fillRect(gt.x, gt.y, gt.w, gt.h);
+      ctx.fillStyle = '#e0f2fe';
+      for (let y = gt.y + 8; y < gt.y + gt.h - 8; y += 18) {
+        ctx.fillRect(gt.x + 6, y, gt.w - 12, 6);
+      }
+      ctx.restore();
+    }
+
+    // Environmental switches
+    for (const sw of level.switches) {
+      ctx.fillStyle = '#334155';
+      ctx.fillRect(sw.x, sw.y + 6, 24, 6);
+      ctx.fillStyle = sw.pressed ? '#4ade80' : '#f59e0b';
+      const sh = sw.pressed ? 3 : 8;
+      ctx.fillRect(sw.x + 4, sw.y + 6 - sh, 16, sh);
     }
 
     // Bubbling pixel-art lava at bottom of gaps
@@ -1280,6 +1349,24 @@
         ctx.lineTo(bx + 16, sp.y + sp.h);
         ctx.closePath();
         ctx.fill();
+      }
+    }
+
+    // Environmental switches (unlock gates)
+    for (const sw of level.switches) {
+      if (sw.pressed) continue;
+      if (rectsOverlap(player, { x: sw.x - 10, y: sw.y - 14, w: 36, h: 24 })) {
+        sw.pressed = true;
+        const gate = level.gates[sw.targetGate];
+        if (gate) {
+          gate.open = true;
+          spawnParticles(gate.x + gate.w / 2, gate.y + gate.h / 2, level.accent, 22, 180);
+        }
+        score += 300;
+        sfx.checkpoint();
+        spawnParticles(sw.x + 8, sw.y, '#22d3ee', 16, 140);
+        shake(4, 0.16);
+        updateHUD();
       }
     }
 
