@@ -79,6 +79,7 @@
       setTimeout(() => playTone(784, 1046, 0.28, 'triangle', 0.12), 200);
     },
     crumble: () => playTone(120, 70, 0.16, 'sawtooth', 0.06),
+    rockBreak: () => playTone(95, 45, 0.18, 'triangle', 0.1),
   };
 
   // --- Input ---
@@ -343,6 +344,8 @@
 
   let particles = [];
   let dustMotes = [];
+  let fallingRocks = [];
+  let rockCooldown = 1.4;
 
   const player = {
     x: 80, y: 460, w: 28, h: 38,
@@ -410,6 +413,8 @@
     respawnPoint = { ...level.spawn };
     resetPlayerAtRespawn();
     particles = [];
+    fallingRocks = [];
+    rockCooldown = 1.6;
     updateHUD();
   }
 
@@ -763,6 +768,64 @@
           'PLAY AGAIN',
           'victory'
         );
+      }
+    }
+
+    // Falling ceiling rocks triggered by player movement
+    if (Math.abs(player.vx) > 45) {
+      rockCooldown -= dt * (0.85 + Math.abs(player.vx) / MOVE_SPEED);
+      if (rockCooldown <= 0 && fallingRocks.length < 4) {
+        const offsetX = player.facing * (40 + Math.random() * 190) + (Math.random() - 0.5) * 80;
+        const rx = Math.max(40, Math.min(level.width - 60, player.x + offsetX));
+        const size = 18 + Math.floor(Math.random() * 10);
+        fallingRocks.push({
+          x: rx,
+          y: 36,
+          w: size,
+          h: size,
+          vy: 0,
+          state: 'warning',
+          timer: 0.55,
+        });
+        rockCooldown = 2.0 + Math.random() * 1.6;
+      }
+    }
+
+    for (let i = fallingRocks.length - 1; i >= 0; i--) {
+      const r = fallingRocks[i];
+      if (r.state === 'warning') {
+        r.timer -= dt;
+        if (Math.random() < dt * 12) {
+          spawnParticles(r.x + r.w / 2, r.y + r.h, '#94a3b8', 1, 35);
+        }
+        if (r.timer <= 0) r.state = 'falling';
+      } else {
+        r.vy = Math.min(MAX_FALL, r.vy + 1150 * dt);
+        r.y += r.vy * dt;
+
+        // Hit player
+        if (rectsOverlap(player, r)) {
+          hurtPlayer();
+          spawnParticles(r.x + r.w / 2, r.y + r.h / 2, '#94a3b8', 10, 140);
+          sfx.rockBreak();
+          fallingRocks.splice(i, 1);
+          continue;
+        }
+
+        // Hit any solid platform
+        let hitGround = r.y > level.height + 40;
+        if (!hitGround) {
+          for (const s of level.platforms) {
+            if (s.y <= 40) continue; // ignore ceiling
+            if (rectsOverlap(r, s)) { hitGround = true; break; }
+          }
+        }
+        if (hitGround) {
+          sfx.rockBreak();
+          shake(3, 0.1);
+          spawnParticles(r.x + r.w / 2, r.y + r.h / 2, '#64748b', 10, 130);
+          fallingRocks.splice(i, 1);
+        }
       }
     }
 
@@ -1162,6 +1225,27 @@
       ctx.fillRect(2 + rightStep, -6, 6, 2);
 
       ctx.restore();
+    }
+
+    // Falling ceiling rocks (pixel-art)
+    for (const r of fallingRocks) {
+      const jitter = r.state === 'warning' ? Math.floor((Math.random() - 0.5) * 4) : 0;
+      const rx = Math.round(r.x + jitter);
+      const ry = Math.round(r.y);
+      if (r.state === 'warning') {
+        // Subtle telegraph dust streak below rock
+        ctx.fillStyle = 'rgba(251, 191, 36, 0.18)';
+        ctx.fillRect(rx + Math.floor(r.w / 2) - 1, ry + r.h, 2, 180);
+      }
+      ctx.fillStyle = '#334155';
+      ctx.fillRect(rx, ry, r.w, r.h);
+      ctx.fillStyle = '#64748b';
+      ctx.fillRect(rx + 2, ry + 2, r.w - 6, 4);
+      ctx.fillStyle = '#1e293b';
+      ctx.fillRect(rx + 4, ry + r.h - 6, r.w - 6, 4);
+      ctx.strokeStyle = r.state === 'warning' ? '#fbbf24' : '#0f172a';
+      ctx.lineWidth = 2;
+      ctx.strokeRect(rx + 1, ry + 1, r.w - 2, r.h - 2);
     }
 
     // Particles
