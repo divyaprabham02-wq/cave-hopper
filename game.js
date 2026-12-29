@@ -1079,42 +1079,69 @@
     ctx.arc(pcx, pcy, 150, 0, Math.PI * 2);
     ctx.fill();
 
-    // Player
+    // Player (animated pixel-art cave explorer)
     if (!(player.invuln > 0 && Math.floor(player.invuln * 18) % 2 === 0)) {
       ctx.save();
-      ctx.translate(pcx, player.y + player.h);
+      ctx.translate(Math.round(pcx), Math.round(player.y + player.h));
       const sxp = 1 / player.squash;
       const syp = player.squash;
       ctx.scale(sxp * player.facing, syp);
 
-      // Cloak / body
+      const isMoving = Math.abs(player.vx) > 15;
+      const walkCycle = isMoving && player.onGround ? Math.sin(animTime * 16) : 0;
+      const bob = isMoving && player.onGround ? Math.abs(Math.sin(animTime * 16)) * -2 : 0;
+
+      // Flowing pixel scarf trailing behind
+      const scarfWave = isMoving ? Math.sin(animTime * 18) * 3 : Math.sin(animTime * 3) * 1;
+      ctx.fillStyle = '#0ea5e9';
+      ctx.fillRect(-16, -24 + bob, 6, 4);
+      ctx.fillRect(-20, -22 + bob + scarfWave, 5, 4);
+
+      // Cloak / torso
+      ctx.fillStyle = '#0284c7';
+      ctx.fillRect(-10, -24 + bob, 20, 18);
       ctx.fillStyle = '#38bdf8';
-      ctx.beginPath();
-      ctx.roundRect(-13, -34, 26, 30, 8);
-      ctx.fill();
+      ctx.fillRect(-8, -22 + bob, 16, 12);
 
-      // Hood / helmet visor
+      // Belt & buckle
       ctx.fillStyle = '#0f172a';
-      ctx.beginPath();
-      ctx.roundRect(-6, -28, 16, 12, 4);
-      ctx.fill();
+      ctx.fillRect(-10, -10 + bob, 20, 3);
+      ctx.fillStyle = '#facc15';
+      ctx.fillRect(2, -10 + bob, 4, 3);
 
-      // Glowing eye
+      // Helmet / head
+      ctx.fillStyle = '#e0f2fe';
+      ctx.fillRect(-10, -36 + bob, 20, 12);
+      ctx.fillStyle = '#0284c7';
+      ctx.fillRect(-12, -32 + bob, 24, 4);
+
+      // Visor & glowing eye
+      ctx.fillStyle = '#0f172a';
+      ctx.fillRect(-2, -30 + bob, 12, 6);
       ctx.fillStyle = '#fef08a';
-      ctx.beginPath();
-      ctx.arc(4, -22, 2.5, 0, Math.PI * 2);
-      ctx.fill();
+      ctx.fillRect(5, -28 + bob, 3, 3);
 
-      // Headlamp beam dot
+      // Headlamp + pixel beam
       ctx.fillStyle = '#fde047';
+      ctx.fillRect(10, -34 + bob, 4, 4);
+      ctx.fillStyle = 'rgba(253, 224, 71, 0.14)';
       ctx.beginPath();
-      ctx.arc(11, -30, 3, 0, Math.PI * 2);
+      ctx.moveTo(14, -33 + bob);
+      ctx.lineTo(54, -44 + bob);
+      ctx.lineTo(54, -18 + bob);
+      ctx.lineTo(14, -30 + bob);
+      ctx.closePath();
       ctx.fill();
 
-      // Feet
+      // Animated pixel boots (left & right walk cycle)
+      const leftStep = Math.round(walkCycle * 4);
+      const rightStep = Math.round(-walkCycle * 4);
       ctx.fillStyle = '#0f172a';
-      ctx.fillRect(-10, -5, 8, 5);
-      ctx.fillRect(2, -5, 8, 5);
+      ctx.fillRect(-8 + leftStep, -6, 6, 6);
+      ctx.fillRect(2 + rightStep, -6, 6, 6);
+      ctx.fillStyle = '#475569';
+      ctx.fillRect(-8 + leftStep, -6, 6, 2);
+      ctx.fillRect(2 + rightStep, -6, 6, 2);
 
       ctx.restore();
     }
