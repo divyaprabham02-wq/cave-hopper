@@ -770,82 +770,178 @@
   }
 
   function drawBackground() {
+    ctx.imageSmoothingEnabled = false;
     const grad = ctx.createLinearGradient(0, 0, 0, H);
     grad.addColorStop(0, level ? level.bgTop : '#101b2e');
-    grad.addColorStop(1, level ? level.bgBottom : '#070b14');
+    grad.addColorStop(0.55, '#0b1120');
+    grad.addColorStop(1, level ? level.bgBottom : '#06080f');
     ctx.fillStyle = grad;
     ctx.fillRect(0, 0, W, H);
 
-    // Parallax cave arches / stalactites
-    ctx.fillStyle = 'rgba(0, 0, 0, 0.25)';
-    const off1 = -(camera.x * 0.15) % 240;
+    const accent = level ? level.accent : '#5efce8';
+
+    // Distant glowing mineral shafts
+    const shaftOff = -((camera.x * 0.08) % 320);
+    for (let x = shaftOff - 320; x < W + 320; x += 320) {
+      const sg = ctx.createLinearGradient(x + 80, 0, x + 80, H * 0.85);
+      sg.addColorStop(0, accent + '18');
+      sg.addColorStop(1, 'rgba(0,0,0,0)');
+      ctx.fillStyle = sg;
+      ctx.fillRect(Math.floor(x + 48), 0, 64, Math.floor(H * 0.85));
+    }
+
+    // Far pixel-art cave silhouettes (stalactites & vaulted pillars)
+    const off1 = -Math.floor((camera.x * 0.14) % 240);
     for (let x = off1 - 240; x < W + 240; x += 240) {
-      ctx.beginPath();
-      ctx.moveTo(x, 0);
-      ctx.lineTo(x + 60, 120);
-      ctx.lineTo(x + 110, 0);
-      ctx.fill();
+      // Stepped pixel stalactite
+      ctx.fillStyle = '#0a0f1d';
+      ctx.fillRect(x, 0, 120, 20);
+      ctx.fillRect(x + 12, 20, 96, 20);
+      ctx.fillRect(x + 28, 40, 64, 24);
+      ctx.fillRect(x + 44, 64, 32, 28);
+      ctx.fillRect(x + 52, 92, 16, 24);
 
-      ctx.beginPath();
-      ctx.moveTo(x + 120, H);
-      ctx.lineTo(x + 170, H - 140);
-      ctx.lineTo(x + 230, H);
-      ctx.fill();
+      // Stepped pixel stalagmite
+      ctx.fillRect(x + 110, H - 140, 24, 140);
+      ctx.fillRect(x + 98, H - 112, 48, 112);
+      ctx.fillRect(x + 82, H - 80, 80, 80);
+      ctx.fillRect(x + 66, H - 48, 112, 48);
+
+      // Distant glowing crystal cluster speck
+      ctx.fillStyle = accent + '44';
+      ctx.fillRect(x + 118, H - 146, 6, 6);
+      ctx.fillRect(x + 126, H - 138, 4, 8);
+      ctx.fillRect(x + 56, 116, 6, 6);
     }
 
-    ctx.fillStyle = 'rgba(15, 25, 45, 0.35)';
-    const off2 = -(camera.x * 0.32) % 180;
-    for (let x = off2 - 180; x < W + 180; x += 180) {
-      ctx.beginPath();
-      ctx.moveTo(x, H);
-      ctx.lineTo(x + 40, H - 90);
-      ctx.lineTo(x + 95, H - 60);
-      ctx.lineTo(x + 145, H);
-      ctx.fill();
+    // Midground pixel-art cavern ridges & hanging vines
+    const off2 = -Math.floor((camera.x * 0.3) % 192);
+    for (let x = off2 - 192; x < W + 192; x += 192) {
+      ctx.fillStyle = '#111a2e';
+      ctx.fillRect(x, H - 72, 192, 72);
+      ctx.fillRect(x + 16, H - 96, 96, 24);
+      ctx.fillRect(x + 32, H - 116, 48, 20);
+      ctx.fillRect(x + 128, H - 88, 48, 16);
+
+      // Rim highlight
+      ctx.fillStyle = '#1e2c4a';
+      ctx.fillRect(x + 32, H - 116, 48, 4);
+      ctx.fillRect(x + 16, H - 96, 96, 4);
+
+      // Hanging pixel vine
+      ctx.fillStyle = '#134e4a';
+      ctx.fillRect(x + 90, 0, 4, 68);
+      ctx.fillRect(x + 86, 24, 4, 8);
+      ctx.fillRect(x + 94, 44, 4, 8);
+      ctx.fillStyle = accent + '88';
+      ctx.fillRect(x + 88, 68, 8, 6);
     }
 
-    // Floating dust motes
+    // Floating bioluminescent pixel spores
     for (const d of dustMotes) {
-      ctx.fillStyle = `rgba(200, 235, 255, ${d.a})`;
-      ctx.beginPath();
-      ctx.arc(d.x, d.y, d.r, 0, Math.PI * 2);
-      ctx.fill();
+      const s = Math.max(2, Math.round(d.r * 1.5));
+      ctx.fillStyle = d.a > 0.38 ? accent + '99' : `rgba(210, 240, 255, ${d.a})`;
+      ctx.fillRect(Math.floor(d.x), Math.floor(d.y), s, s);
     }
   }
 
   function drawPlatform(p, style = 'rock') {
-    const r = 6;
+    const px = Math.floor(p.x);
+    const py = Math.floor(p.y);
+    const pw = Math.floor(p.w);
+    const ph = Math.floor(p.h);
+    const accent = level ? level.accent : '#5efce8';
+
     ctx.save();
     if (style === 'moving') {
-      ctx.fillStyle = '#334155';
-      ctx.strokeStyle = level.accent;
-      ctx.lineWidth = 2;
-      ctx.beginPath();
-      ctx.roundRect(p.x, p.y, p.w, p.h, r);
-      ctx.fill();
-      ctx.stroke();
-    } else if (style === 'crumble') {
-      const shakeX = p.state === 'shaking' ? (Math.random() - 0.5) * 4 : 0;
-      ctx.fillStyle = p.state === 'shaking' ? '#7f1d1d' : '#475569';
-      ctx.strokeStyle = p.state === 'shaking' ? '#fca5a5' : '#94a3b8';
-      ctx.lineWidth = 1.5;
-      ctx.setLineDash([6, 4]);
-      ctx.beginPath();
-      ctx.roundRect(p.x + shakeX, p.y, p.w, p.h, r);
-      ctx.fill();
-      ctx.stroke();
-      ctx.setLineDash([]);
-    } else {
       ctx.fillStyle = '#1e293b';
-      ctx.fillRect(p.x, p.y, p.w, p.h);
-      // Highlight top lip
+      ctx.fillRect(px, py, pw, ph);
       ctx.fillStyle = '#334155';
-      ctx.fillRect(p.x, p.y, p.w, 8);
-      ctx.fillStyle = level.accent + '44';
-      ctx.fillRect(p.x, p.y, p.w, 3);
-      ctx.strokeStyle = 'rgba(148, 163, 184, 0.2)';
-      ctx.lineWidth = 1;
-      ctx.strokeRect(p.x + 0.5, p.y + 0.5, p.w - 1, p.h - 1);
+      ctx.fillRect(px + 2, py + 2, pw - 4, 6);
+      // Glowing pixel trim
+      ctx.fillStyle = accent;
+      for (let x = px + 6; x < px + pw - 6; x += 14) {
+        ctx.fillRect(x, py + ph - 5, 6, 3);
+      }
+      ctx.strokeStyle = accent;
+      ctx.lineWidth = 2;
+      ctx.strokeRect(px + 1, py + 1, pw - 2, ph - 2);
+    } else if (style === 'crumble') {
+      const shakeX = p.state === 'shaking' ? Math.floor((Math.random() - 0.5) * 6) : 0;
+      const dx = px + shakeX;
+      ctx.fillStyle = p.state === 'shaking' ? '#7f1d1d' : '#3b4252';
+      ctx.fillRect(dx, py, pw, ph);
+      ctx.fillStyle = p.state === 'shaking' ? '#ef4444' : '#64748b';
+      ctx.fillRect(dx, py, pw, 4);
+      // Pixel cracks
+      ctx.fillStyle = '#0f172a';
+      for (let x = dx + 14; x < dx + pw - 10; x += 22) {
+        ctx.fillRect(x, py + 4, 3, 8);
+        ctx.fillRect(x + 3, py + 10, 3, 6);
+      }
+      ctx.strokeStyle = p.state === 'shaking' ? '#fca5a5' : '#94a3b8';
+      ctx.lineWidth = 2;
+      ctx.strokeRect(dx + 1, py + 1, pw - 2, ph - 2);
+    } else {
+      // Main rock body with pixel stone brick pattern
+      ctx.fillStyle = '#151c2c';
+      ctx.fillRect(px, py, pw, ph);
+
+      const tile = 32;
+      for (let ty = py; ty < py + ph; ty += tile) {
+        const row = Math.floor((ty - py) / tile);
+        const offset = (row % 2) * 16;
+        for (let tx = px - offset; tx < px + pw; tx += tile) {
+          const bx = Math.max(px, tx);
+          const bw = Math.min(px + pw, tx + tile) - bx;
+          const bh = Math.min(py + ph, ty + tile) - ty;
+          if (bw <= 2 || bh <= 2) continue;
+
+          // Deterministic stone shade
+          const hash = ((tx * 73856093) ^ (ty * 19349663)) & 3;
+          ctx.fillStyle = hash === 0 ? '#1e293b' : hash === 1 ? '#192234' : hash === 2 ? '#232f46' : '#161f30';
+          ctx.fillRect(bx + 1, ty + 1, bw - 2, bh - 2);
+
+          // Top-left bevel pixel highlight
+          ctx.fillStyle = 'rgba(148, 163, 184, 0.08)';
+          ctx.fillRect(bx + 1, ty + 1, bw - 2, 2);
+        }
+      }
+
+      // Mossy / mineral top lip (skip ceiling blocks at y=0)
+      if (py > 0) {
+        ctx.fillStyle = '#0f766e';
+        ctx.fillRect(px, py, pw, 6);
+        ctx.fillStyle = accent;
+        ctx.fillRect(px, py, pw, 2);
+
+        // Decorative pixel moss overhang & occasional glowing mushrooms/crystals
+        for (let x = px + 8; x < px + pw - 16; x += 28) {
+          const h = ((x * 2654435761) >>> 0) % 7;
+          ctx.fillStyle = '#115e59';
+          ctx.fillRect(x, py + 6, 8, 2 + (h % 4));
+          if (h === 0 && pw >= 80) {
+            // Tiny glowing cave mushroom
+            ctx.fillStyle = '#cbd5e1';
+            ctx.fillRect(x + 2, py - 6, 2, 6);
+            ctx.fillStyle = accent;
+            ctx.fillRect(x - 1, py - 9, 8, 4);
+            ctx.fillRect(x + 1, py - 11, 4, 2);
+          } else if (h === 3 && pw >= 120) {
+            // Tiny pixel crystal cluster
+            ctx.fillStyle = accent;
+            ctx.fillRect(x, py - 8, 4, 8);
+            ctx.fillRect(x + 4, py - 5, 3, 5);
+            ctx.fillStyle = '#ffffff';
+            ctx.fillRect(x + 1, py - 7, 2, 2);
+          }
+        }
+      }
+
+      // Crisp dark border
+      ctx.strokeStyle = '#090d16';
+      ctx.lineWidth = 2;
+      ctx.strokeRect(px + 1, py + 1, pw - 2, ph - 2);
     }
     ctx.restore();
   }
