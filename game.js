@@ -4,6 +4,7 @@
 
   // HUD & Overlay elements
   const hudLevel = document.getElementById('hud-level');
+  const hudScore = document.getElementById('hud-score');
   const hudGems = document.getElementById('hud-gems');
   const hudGemsTotal = document.getElementById('hud-gems-total');
   const hudLives = document.getElementById('hud-lives');
@@ -334,6 +335,7 @@
   let currentLevelIdx = 0;
   let level = null;
   let lives = 3;
+  let score = 0;
   let totalTime = 0;
   let collectedGems = 0;
   let respawnPoint = { x: 80, y: 460 };
@@ -406,6 +408,7 @@
 
     if (resetLives) {
       lives = 3;
+      score = 0;
       totalTime = 0;
     }
 
@@ -468,6 +471,7 @@
 
   function updateHUD() {
     hudLevel.textContent = currentLevelIdx + 1;
+    hudScore.textContent = score;
     hudGems.textContent = collectedGems;
     hudGemsTotal.textContent = level ? level.gems.length : 0;
     hudLives.textContent = '♥'.repeat(Math.max(0, lives)) + '♡'.repeat(Math.max(0, 3 - lives));
@@ -713,11 +717,13 @@
         if (player.vy > 0 && playerBottom - e.y < 18) {
           // Stomp!
           e.alive = false;
+          score += 250;
           player.vy = -470;
           player.squash = 1.28;
           sfx.stomp();
           shake(4, 0.12);
           spawnParticles(e.x + e.w / 2, e.y + e.h / 2, '#4ade80', 14, 170);
+          updateHUD();
         } else {
           hurtPlayer();
         }
@@ -732,6 +738,7 @@
       if (dx * dx + dy * dy < 28 * 28) {
         g.collected = true;
         collectedGems++;
+        score += 100;
         sfx.gem();
         spawnParticles(g.x, g.y, level.accent, 10, 140);
         updateHUD();
@@ -753,6 +760,8 @@
     const pdx = player.x + player.w / 2 - pt.x;
     const pdy = player.y + player.h / 2 - (pt.y + 24);
     if (pdx * pdx + pdy * pdy < 36 * 36) {
+      score += 500;
+      updateHUD();
       sfx.win();
       spawnParticles(pt.x, pt.y + 24, level.accent, 28, 220);
       if (currentLevelIdx < levels.length - 1) {
