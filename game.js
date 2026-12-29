@@ -61,6 +61,7 @@
 
   const sfx = {
     jump: () => playTone(260, 520, 0.12, 'triangle', 0.1),
+    land: (strength = 0.5) => playTone(110 + strength * 40, 55, 0.08 + strength * 0.05, 'triangle', 0.05 + strength * 0.06),
     wallJump: () => playTone(320, 620, 0.11, 'triangle', 0.1),
     gem: () => {
       playTone(660, 990, 0.08, 'sine', 0.1);
@@ -607,8 +608,16 @@
       player.vy *= 0.86;
     }
 
-    // Gravity + Wall slide
-    player.vy += GRAVITY * dt;
+    // Gravity (with apex hang-time + slightly faster fall) + Wall slide
+    let grav = GRAVITY;
+    if (!player.onGround) {
+      if (Math.abs(player.vy) < 120 && jumpHeld) {
+        grav = GRAVITY * 0.65; // smoother hang at jump apex
+      } else if (player.vy > 0) {
+        grav = GRAVITY * 1.18; // snappier descent
+      }
+    }
+    player.vy += grav * dt;
     if (!player.onGround && player.wallDir !== 0 && player.vy > WALL_SLIDE_SPEED) {
       player.vy = WALL_SLIDE_SPEED;
     }
@@ -642,9 +651,18 @@
       if (rectsOverlap(player, s)) {
         if (player.vy >= 0) {
           player.y = s.y - player.h;
-          if (!wasOnGround && player.vy > 260) {
-            player.squash = 0.72;
-            spawnParticles(player.x + player.w / 2, player.y + player.h, '#94a3b8', 5, 70);
+          if (!wasOnGround && player.vy > 180) {
+            const impact = Math.min(1, (player.vy - 180) / 680);
+            player.squash = 0.86 - impact * 0.28;
+            sfx.land(impact);
+            spawnParticles(
+              player.x + player.w / 2,
+              player.y + player.h,
+              '#94a3b8',
+              Math.round(4 + impact * 9),
+              60 + impact * 110
+            );
+            if (impact > 0.55) shake(impact * 5, 0.1);
           }
           player.vy = 0;
           player.onGround = true;
