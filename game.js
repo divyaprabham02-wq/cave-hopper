@@ -356,7 +356,7 @@
         ],
       },
       {
-        name: 'Magma Foundry',
+        name: 'Lava Cave',
         width: 2950,
         height: 820,
         bgTop: '#2d1410',
@@ -993,40 +993,44 @@
     // Falling ceiling rocks triggered by player movement
     if (Math.abs(player.vx) > 45) {
       rockCooldown -= dt * (0.85 + Math.abs(player.vx) / MOVE_SPEED);
-      if (rockCooldown <= 0 && fallingRocks.length < 4) {
-        const offsetX = player.facing * (40 + Math.random() * 190) + (Math.random() - 0.5) * 80;
-        const rx = Math.max(40, Math.min(level.width - 60, player.x + offsetX));
+      const maxRocks = currentLevelIdx >= 3 ? 6 : 4;
+      if (rockCooldown <= 0 && fallingRocks.length < maxRocks) {
         const isBeginner = currentLevelIdx === 0;
         const speedBoost = 1 + currentLevelIdx * 0.14; // faster rocks in deeper levels
-        const roll = Math.random();
-        const base = isBeginner
-          ? { size: 22, grav: 760, maxVy: 520, warn: 0.85, shake: 2.0, debris: 8, color: '#64748b' }
-          : roll < 0.38
-          ? { size: 14, grav: 1450, maxVy: 920, warn: 0.4,  shake: 1.5, debris: 6,  color: '#64748b' } // Small fast pebble
-          : roll < 0.78
-          ? { size: 24, grav: 1120, maxVy: 760, warn: 0.55, shake: 3.0, debris: 10, color: '#475569' } // Medium rock
-          : { size: 36, grav: 860,  maxVy: 620, warn: 0.75, shake: 5.5, debris: 16, color: '#334155' }; // Heavy boulder
-        const type = {
-          ...base,
-          grav: base.grav * speedBoost,
-          maxVy: Math.min(1100, base.maxVy * speedBoost),
-          warn: Math.max(0.28, base.warn / Math.sqrt(speedBoost)),
-        };
-        fallingRocks.push({
-          x: rx,
-          y: 36,
-          w: type.size,
-          h: type.size,
-          vy: 0,
-          grav: type.grav,
-          maxVy: type.maxVy,
-          shake: type.shake,
-          debris: type.debris,
-          color: type.color,
-          state: 'warning',
-          timer: type.warn,
-        });
-        rockCooldown = 2.0 + Math.random() * 1.6;
+        const burstCount = currentLevelIdx === 3 ? 2 : 1; // Lava Cave drops challenging pairs
+        for (let b = 0; b < burstCount; b++) {
+          const offsetX = player.facing * (40 + b * 95 + Math.random() * 140) + (Math.random() - 0.5) * 60;
+          const rx = Math.max(40, Math.min(level.width - 60, player.x + offsetX));
+          const roll = Math.random();
+          const base = isBeginner
+            ? { size: 22, grav: 760, maxVy: 520, warn: 0.85, shake: 2.0, debris: 8, color: '#64748b' }
+            : roll < 0.38
+            ? { size: 14, grav: 1450, maxVy: 920, warn: 0.4,  shake: 1.5, debris: 6,  color: '#64748b' } // Small fast pebble
+            : roll < 0.78
+            ? { size: 24, grav: 1120, maxVy: 760, warn: 0.55, shake: 3.0, debris: 10, color: '#475569' } // Medium rock
+            : { size: 36, grav: 860,  maxVy: 620, warn: 0.75, shake: 5.5, debris: 16, color: '#334155' }; // Heavy boulder
+          const type = {
+            ...base,
+            grav: base.grav * speedBoost,
+            maxVy: Math.min(1100, base.maxVy * speedBoost),
+            warn: Math.max(0.28, base.warn / Math.sqrt(speedBoost)),
+          };
+          fallingRocks.push({
+            x: rx,
+            y: 36,
+            w: type.size,
+            h: type.size,
+            vy: 0,
+            grav: type.grav,
+            maxVy: type.maxVy,
+            shake: type.shake,
+            debris: type.debris,
+            color: type.color,
+            state: 'warning',
+            timer: type.warn + b * 0.22,
+          });
+        }
+        rockCooldown = currentLevelIdx === 3 ? 1.7 + Math.random() * 1.1 : 2.0 + Math.random() * 1.6;
       }
     }
 
