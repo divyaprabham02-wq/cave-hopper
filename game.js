@@ -5,6 +5,7 @@
   // HUD & Overlay elements
   const hudLevel = document.getElementById('hud-level');
   const hudScore = document.getElementById('hud-score');
+  const hudEnergy = document.getElementById('hud-energy');
   const hudGems = document.getElementById('hud-gems');
   const hudGemsTotal = document.getElementById('hud-gems-total');
   const hudLives = document.getElementById('hud-lives');
@@ -100,6 +101,15 @@
     }
     if (e.code === 'Enter' && state !== 'playing') {
       handleOverlayAction();
+    }
+    if ((e.code === 'ShiftLeft' || e.code === 'ShiftRight' || e.code === 'KeyE') && state === 'playing' && energy >= 30 && dashTimer <= 0) {
+      energy -= 30;
+      dashTimer = 0.16;
+      player.vx = player.facing * 560;
+      player.vy = Math.min(player.vy, 0);
+      sfx.wallJump();
+      spawnParticles(player.x + player.w / 2, player.y + player.h / 2, '#facc15', 10, 140);
+      updateHUD();
     }
     keys.add(e.code);
   });
@@ -536,6 +546,8 @@
   let level = null;
   let lives = 3;
   let score = 0;
+  let energy = 100;
+  let dashTimer = 0;
   let totalTime = 0;
   let collectedGems = 0;
   let respawnPoint = { x: 80, y: 460 };
@@ -617,6 +629,8 @@
     }
 
     collectedGems = 0;
+    energy = 100;
+    dashTimer = 0;
     respawnPoint = { ...level.spawn };
     resetPlayerAtRespawn();
     particles = [];
@@ -676,6 +690,7 @@
   function updateHUD() {
     hudLevel.textContent = currentLevelIdx + 1;
     hudScore.textContent = score;
+    hudEnergy.textContent = Math.round(energy);
     hudGems.textContent = collectedGems;
     hudGemsTotal.textContent = level ? level.gems.length : 0;
     hudLives.textContent = '♥'.repeat(Math.max(0, lives)) + '♡'.repeat(Math.max(0, 3 - lives));
@@ -734,6 +749,11 @@
     }
 
     totalTime += dt;
+    if (dashTimer > 0) dashTimer = Math.max(0, dashTimer - dt);
+    if (energy < 100) {
+      energy = Math.min(100, energy + dt * 6); // slow passive recharge
+      hudEnergy.textContent = Math.round(energy);
+    }
 
     if (shakeTime > 0) {
       shakeTime = Math.max(0, shakeTime - dt);
@@ -949,16 +969,22 @@
         g.collected = true;
         collectedGems++;
         score += 100;
+        energy = Math.min(100, energy + 25);
         sfx.gem();
         spawnParticles(g.x, g.y, level.accent, 10, 140);
         updateHUD();
       }
     }
 
-    // Environmental switches (unlock gates)
+    // Environmental switches (unlock gates, costs 25 energy)
     for (const sw of level.switches) {
       if (sw.pressed) continue;
       if (rectsOverlap(player, { x: sw.x - 10, y: sw.y - 14, w: 36, h: 24 })) {
+        if (energy < 25) {
+          spawnParticles(sw.x + 8, sw.y, '#ef4444', 4, 60);
+          continue;
+        }
+        energy -= 25;
         sw.pressed = true;
         const gate = level.gates[sw.targetGate];
         if (gate) {
@@ -1406,10 +1432,15 @@
       }
     }
 
-    // Environmental switches (unlock gates)
+    // Environmental switches (unlock gates, costs 25 energy)
     for (const sw of level.switches) {
       if (sw.pressed) continue;
       if (rectsOverlap(player, { x: sw.x - 10, y: sw.y - 14, w: 36, h: 24 })) {
+        if (energy < 25) {
+          spawnParticles(sw.x + 8, sw.y, '#ef4444', 4, 60);
+          continue;
+        }
+        energy -= 25;
         sw.pressed = true;
         const gate = level.gates[sw.targetGate];
         if (gate) {
