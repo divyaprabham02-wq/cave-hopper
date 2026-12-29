@@ -411,6 +411,12 @@
           { x: 1690, y: 276 },
           { x: 2040, y: 376 },
         ],
+        switches: [
+          { x: 2210, y: 408, targetGate: 0, pressed: false },
+        ],
+        gates: [
+          { x: 2680, y: 120, w: 22, h: 160, open: false },
+        ],
         gems: [
           { x: 180, y: 570 },
           { x: 430, y: 465 },
@@ -1343,8 +1349,21 @@
       ctx.restore();
     }
 
-    // Environmental switches
+    // Environmental switches & glowing connector line to door
     for (const sw of level.switches) {
+      const gate = level.gates[sw.targetGate];
+      if (gate && !gate.open) {
+        ctx.save();
+        ctx.strokeStyle = 'rgba(250, 204, 21, 0.25)';
+        ctx.lineWidth = 2;
+        ctx.setLineDash([6, 6]);
+        ctx.beginPath();
+        ctx.moveTo(sw.x + 12, sw.y + 4);
+        ctx.lineTo(gate.x + gate.w / 2, gate.y + gate.h / 2);
+        ctx.stroke();
+        ctx.setLineDash([]);
+        ctx.restore();
+      }
       ctx.fillStyle = '#334155';
       ctx.fillRect(sw.x, sw.y + 6, 24, 6);
       ctx.fillStyle = sw.pressed ? '#4ade80' : '#f59e0b';
