@@ -591,11 +591,12 @@
   function loadLevel(idx, resetLives = false) {
     currentLevelIdx = idx;
     const raw = createLevels()[idx];
+    const diff = 1 + idx * 0.1; // +10% difficulty scaling per completed level
     level = {
       ...raw,
-      moving: raw.moving.map((m) => ({ ...m, dx: 0, dy: 0 })),
+      moving: raw.moving.map((m) => ({ ...m, speed: m.speed * diff, dx: 0, dy: 0 })),
       crumbling: raw.crumbling.map((c) => ({ ...c, state: 'solid', timer: 0 })),
-      enemies: raw.enemies.map((e) => ({ ...e, w: 30, h: 28, alive: true, squash: 0 })),
+      enemies: raw.enemies.map((e) => ({ ...e, vx: e.vx * (1 + idx * 0.12), w: 30, h: 28, alive: true, squash: 0 })),
       checkpoints: raw.checkpoints.map((cp) => ({ ...cp, active: false })),
       switches: (raw.switches || []).map((sw) => ({ ...sw, pressed: false })),
       gates: (raw.gates || []).map((gt) => ({ ...gt, open: false })),
@@ -881,7 +882,7 @@
           if (s.dx !== undefined) player.ridingPlatform = s;
           if (s.state === 'solid') {
             s.state = 'shaking';
-            s.timer = 0.55;
+            s.timer = Math.max(0.28, 0.55 - currentLevelIdx * 0.06);
           }
         } else if (player.vy < 0) {
           player.y = s.y + s.h;
