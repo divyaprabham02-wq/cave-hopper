@@ -738,7 +738,12 @@
     updateHUD();
 
     if (lives <= 0) {
-      showOverlay('GAME OVER', `You reached ${level.name} with ${collectedGems} crystals.`, 'TRY AGAIN', 'gameover');
+      showOverlay(
+        'GAME OVER',
+        `The cavern claimed you in ${level.name}. Final Score: ${score} • Crystals: ${collectedGems}/${level.gems.length}. Don't give up!`,
+        'TRY AGAIN',
+        'gameover'
+      );
     } else {
       resetPlayerAtRespawn();
     }
