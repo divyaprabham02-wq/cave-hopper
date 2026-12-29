@@ -11,6 +11,7 @@
   const hudLives = document.getElementById('hud-lives');
   const hudTime = document.getElementById('hud-time');
   const btnMute = document.getElementById('btn-mute');
+  const btnPause = document.getElementById('btn-pause');
   const btnRestart = document.getElementById('btn-restart');
   const overlay = document.getElementById('overlay');
   const overlayTitle = document.getElementById('overlay-title');
@@ -121,8 +122,14 @@
     if (!keys.has(e.code) && (e.code === 'Space' || e.code === 'ArrowUp' || e.code === 'KeyW')) {
       jumpPressedThisFrame = true;
     }
-    if (e.code === 'KeyR' && state === 'playing') {
+    if (e.code === 'KeyR' && (state === 'playing' || state === 'paused')) {
+      btnPause.textContent = '⏸';
+      state = 'playing';
+      hideOverlay();
       loadLevel(currentLevelIdx, false);
+    }
+    if ((e.code === 'KeyP' || e.code === 'Escape') && (state === 'playing' || state === 'paused')) {
+      togglePause();
     }
     if (e.code === 'Enter' && state !== 'playing') {
       handleOverlayAction();
@@ -169,9 +176,30 @@
     btnMute.textContent = muted ? '🔇' : '🔊';
   });
 
+  function togglePause() {
+    if (state === 'playing') {
+      btnPause.textContent = '▶';
+      showOverlay('PAUSED', `Taking a breather in ${level.name}.`, 'RESUME', 'paused');
+    } else if (state === 'paused') {
+      btnPause.textContent = '⏸';
+      state = 'playing';
+      hideOverlay();
+    }
+  }
+
+  btnPause.addEventListener('click', () => {
+    ensureAudio();
+    togglePause();
+  });
+
   btnRestart.addEventListener('click', () => {
     ensureAudio();
-    if (state === 'playing') loadLevel(currentLevelIdx, false);
+    if (state === 'playing' || state === 'paused') {
+      btnPause.textContent = '⏸';
+      state = 'playing';
+      hideOverlay();
+      loadLevel(currentLevelIdx, false);
+    }
   });
 
   // --- Levels ---
@@ -696,7 +724,11 @@
   function handleOverlayAction() {
     ensureAudio();
     startBGM();
-    if (state === 'title' || state === 'gameover' || state === 'victory') {
+    if (state === 'paused') {
+      btnPause.textContent = '⏸';
+      state = 'playing';
+      hideOverlay();
+    } else if (state === 'title' || state === 'gameover' || state === 'victory') {
       loadLevel(0, true);
       state = 'playing';
       hideOverlay();
