@@ -431,7 +431,7 @@
         ],
       },
       {
-        name: 'Abyssal Core',
+        name: 'Final Escape',
         width: 3150,
         height: 840,
         bgTop: '#0d2226',
@@ -488,6 +488,15 @@
           { x: 1810, y: 216 },
           { x: 2340, y: 336 },
         ],
+        switches: [
+          { x: 1965, y: 254, targetGate: 0, pressed: false },
+        ],
+        gates: [
+          { x: 2840, y: 100, w: 22, h: 160, open: false },
+        ],
+        hiddenLedges: [
+          { x: 1180, y: 290, w: 170, h: 22 },
+        ],
         gems: [
           { x: 170, y: 590 },
           { x: 400, y: 485 },
@@ -495,6 +504,9 @@
           { x: 666, y: 455 },
           { x: 820, y: 485 },
           { x: 1020, y: 410 },
+          { x: 1220, y: 245 }, // hidden bonus ledge
+          { x: 1265, y: 245 }, // hidden bonus ledge
+          { x: 1310, y: 245 }, // hidden bonus ledge
           { x: 1265, y: 405 },
           { x: 1425, y: 365 },
           { x: 1590, y: 420 },
@@ -997,7 +1009,7 @@
       if (rockCooldown <= 0 && fallingRocks.length < maxRocks) {
         const isBeginner = currentLevelIdx === 0;
         const speedBoost = 1 + currentLevelIdx * 0.14; // faster rocks in deeper levels
-        const burstCount = currentLevelIdx === 3 ? 2 : 1; // Lava Cave drops challenging pairs
+        const burstCount = currentLevelIdx >= 3 ? 2 : 1; // Lava Cave & Final Escape drop challenging pairs
         for (let b = 0; b < burstCount; b++) {
           const offsetX = player.facing * (40 + b * 95 + Math.random() * 140) + (Math.random() - 0.5) * 60;
           const rx = Math.max(40, Math.min(level.width - 60, player.x + offsetX));
@@ -1030,7 +1042,7 @@
             timer: type.warn + b * 0.22,
           });
         }
-        rockCooldown = currentLevelIdx === 3 ? 1.7 + Math.random() * 1.1 : 2.0 + Math.random() * 1.6;
+        rockCooldown = currentLevelIdx >= 3 ? 1.6 + Math.random() * 1.1 : 2.0 + Math.random() * 1.6;
       }
     }
 
