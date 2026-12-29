@@ -84,6 +84,31 @@
     rockBreak: () => playTone(95, 45, 0.18, 'triangle', 0.1),
   };
 
+  // --- Ambient Cavern Background Music (Web Audio API loop) ---
+  let bgmTimer = null;
+  let bgmStep = 0;
+  const bgmPatterns = [
+    [220, 261.63, 329.63, 261.63, 196, 246.94, 293.66, 246.94], // Level 1
+    [196, 233.08, 293.66, 233.08, 174.61, 220, 261.63, 220],   // Level 2
+    [246.94, 293.66, 369.99, 293.66, 220, 261.63, 329.63, 261.63], // Level 3
+    [164.81, 196, 246.94, 196, 146.83, 174.61, 220, 174.61],   // Level 4
+    [146.83, 174.61, 220, 261.63, 220, 174.61, 196, 246.94],   // Level 5
+  ];
+
+  function startBGM() {
+    if (bgmTimer) return;
+    bgmTimer = setInterval(() => {
+      if (muted || !audioCtx || state !== 'playing') return;
+      const pattern = bgmPatterns[currentLevelIdx % bgmPatterns.length];
+      const freq = pattern[bgmStep % pattern.length];
+      playTone(freq, freq, 0.28, 'sine', 0.032);
+      if (bgmStep % 4 === 0) {
+        playTone(freq * 0.5, freq * 0.5, 0.55, 'triangle', 0.025);
+      }
+      bgmStep++;
+    }, 340);
+  }
+
   // --- Input ---
   const keys = new Set();
   let jumpPressedThisFrame = false;
@@ -670,6 +695,7 @@
 
   function handleOverlayAction() {
     ensureAudio();
+    startBGM();
     if (state === 'title' || state === 'gameover' || state === 'victory') {
       loadLevel(0, true);
       state = 'playing';
