@@ -1050,14 +1050,14 @@
       if (currentLevelIdx < levels.length - 1) {
         showOverlay(
           'CAVERN CLEARED!',
-          `Collected ${collectedGems}/${level.gems.length} crystals in ${level.name}.`,
+          `${level.name} complete • Score: ${score} • Crystals: ${collectedGems}/${level.gems.length}`,
           'NEXT CAVERN',
           'levelclear'
         );
       } else {
         showOverlay(
           'YOU ESCAPED!',
-          `All 5 caverns cleared in ${formatTime(totalTime)}!`,
+          `All 5 caverns cleared in ${formatTime(totalTime)}! • Score: ${score} • Crystals: ${collectedGems}/${level.gems.length}`,
           'PLAY AGAIN',
           'victory'
         );
