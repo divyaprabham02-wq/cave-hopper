@@ -823,12 +823,16 @@
           continue;
         }
 
-        // Hit any solid platform
-        let hitGround = r.y > level.height + 40;
+        // Hit any solid platform (static, moving, or intact crumbling)
+        let hitGround = r.y > level.height - 28;
         if (!hitGround) {
-          for (const s of level.platforms) {
+          for (const s of solids) {
             if (s.y <= 40) continue; // ignore ceiling
-            if (rectsOverlap(r, s)) { hitGround = true; break; }
+            if (rectsOverlap(r, s)) {
+              if (s.state === 'solid') { s.state = 'shaking'; s.timer = 0.5; }
+              hitGround = true;
+              break;
+            }
           }
         }
         if (hitGround) {
