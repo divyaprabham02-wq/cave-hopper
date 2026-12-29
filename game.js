@@ -777,15 +777,25 @@
       if (rockCooldown <= 0 && fallingRocks.length < 4) {
         const offsetX = player.facing * (40 + Math.random() * 190) + (Math.random() - 0.5) * 80;
         const rx = Math.max(40, Math.min(level.width - 60, player.x + offsetX));
-        const size = 18 + Math.floor(Math.random() * 10);
+        const roll = Math.random();
+        const type = roll < 0.38
+          ? { size: 14, grav: 1450, maxVy: 920, warn: 0.4,  shake: 1.5, debris: 6,  color: '#64748b' } // Small fast pebble
+          : roll < 0.78
+          ? { size: 24, grav: 1120, maxVy: 760, warn: 0.55, shake: 3.0, debris: 10, color: '#475569' } // Medium rock
+          : { size: 36, grav: 860,  maxVy: 620, warn: 0.75, shake: 5.5, debris: 16, color: '#334155' }; // Heavy boulder
         fallingRocks.push({
           x: rx,
           y: 36,
-          w: size,
-          h: size,
+          w: type.size,
+          h: type.size,
           vy: 0,
+          grav: type.grav,
+          maxVy: type.maxVy,
+          shake: type.shake,
+          debris: type.debris,
+          color: type.color,
           state: 'warning',
-          timer: 0.55,
+          timer: type.warn,
         });
         rockCooldown = 2.0 + Math.random() * 1.6;
       }
@@ -800,13 +810,13 @@
         }
         if (r.timer <= 0) r.state = 'falling';
       } else {
-        r.vy = Math.min(MAX_FALL, r.vy + 1150 * dt);
+        r.vy = Math.min(r.maxVy, r.vy + r.grav * dt);
         r.y += r.vy * dt;
 
         // Hit player
         if (rectsOverlap(player, r)) {
           hurtPlayer();
-          spawnParticles(r.x + r.w / 2, r.y + r.h / 2, '#94a3b8', 10, 140);
+          spawnParticles(r.x + r.w / 2, r.y + r.h / 2, '#94a3b8', r.debris, 140);
           sfx.rockBreak();
           fallingRocks.splice(i, 1);
           continue;
@@ -822,8 +832,8 @@
         }
         if (hitGround) {
           sfx.rockBreak();
-          shake(3, 0.1);
-          spawnParticles(r.x + r.w / 2, r.y + r.h / 2, '#64748b', 10, 130);
+          shake(r.shake, 0.1 + r.shake * 0.02);
+          spawnParticles(r.x + r.w / 2, r.y + r.h / 2, r.color, r.debris, 110 + r.debris * 4);
           fallingRocks.splice(i, 1);
         }
       }
@@ -1237,12 +1247,12 @@
         ctx.fillStyle = 'rgba(251, 191, 36, 0.18)';
         ctx.fillRect(rx + Math.floor(r.w / 2) - 1, ry + r.h, 2, 180);
       }
-      ctx.fillStyle = '#334155';
+      ctx.fillStyle = r.color;
       ctx.fillRect(rx, ry, r.w, r.h);
-      ctx.fillStyle = '#64748b';
-      ctx.fillRect(rx + 2, ry + 2, r.w - 6, 4);
-      ctx.fillStyle = '#1e293b';
-      ctx.fillRect(rx + 4, ry + r.h - 6, r.w - 6, 4);
+      ctx.fillStyle = '#94a3b8';
+      ctx.fillRect(rx + 2, ry + 2, Math.max(4, r.w - 8), 4);
+      ctx.fillStyle = '#0f172a';
+      ctx.fillRect(rx + 4, ry + r.h - 6, Math.max(4, r.w - 8), 4);
       ctx.strokeStyle = r.state === 'warning' ? '#fbbf24' : '#0f172a';
       ctx.lineWidth = 2;
       ctx.strokeRect(rx + 1, ry + 1, r.w - 2, r.h - 2);
