@@ -560,6 +560,7 @@
   let dustMotes = [];
   let fallingRocks = [];
   let rockCooldown = 1.4;
+  let floatingTexts = [];
 
   const player = {
     x: 80, y: 460, w: 28, h: 38,
@@ -635,6 +636,7 @@
     resetPlayerAtRespawn();
     particles = [];
     fallingRocks = [];
+    floatingTexts = [];
     rockCooldown = 1.6;
     updateHUD();
   }
@@ -1006,6 +1008,7 @@
         respawnPoint = { x: cp.x, y: cp.y };
         sfx.checkpoint();
         spawnParticles(cp.x + 12, cp.y + 10, '#facc15', 14, 130);
+        floatingTexts.push({ x: cp.x + 12, y: cp.y - 8, text: 'CHECKPOINT!', life: 1.1 });
       }
     }
 
@@ -1119,6 +1122,14 @@
           fallingRocks.splice(i, 1);
         }
       }
+    }
+
+    // Floating texts
+    for (let i = floatingTexts.length - 1; i >= 0; i--) {
+      const ft = floatingTexts[i];
+      ft.life -= dt;
+      ft.y -= 28 * dt;
+      if (ft.life <= 0) floatingTexts.splice(i, 1);
     }
 
     // Particles
@@ -1643,6 +1654,18 @@
       ctx.lineWidth = 2;
       ctx.strokeRect(rx + 1, ry + 1, r.w - 2, r.h - 2);
     }
+
+    // Floating feedback texts
+    ctx.font = 'bold 12px "Segoe UI", sans-serif';
+    ctx.textAlign = 'center';
+    for (const ft of floatingTexts) {
+      ctx.globalAlpha = Math.max(0, Math.min(1, ft.life));
+      ctx.fillStyle = '#0f172a';
+      ctx.fillText(ft.text, Math.round(ft.x) + 1, Math.round(ft.y) + 1);
+      ctx.fillStyle = '#facc15';
+      ctx.fillText(ft.text, Math.round(ft.x), Math.round(ft.y));
+    }
+    ctx.globalAlpha = 1;
 
     // Particles
     for (const p of particles) {
