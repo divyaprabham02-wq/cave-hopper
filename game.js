@@ -1093,6 +1093,9 @@
       } else {
         r.vy = Math.min(r.maxVy, r.vy + r.grav * dt);
         r.y += r.vy * dt;
+        if (Math.random() < dt * 16) {
+          spawnParticles(r.x + r.w / 2, r.y, '#94a3b8', 1, 25);
+        }
 
         // Hit player
         if (rectsOverlap(player, r)) {
@@ -1621,15 +1624,16 @@
       ctx.closePath();
       ctx.fill();
 
-      // Animated pixel boots (left & right walk cycle)
-      const leftStep = Math.round(walkCycle * 4);
-      const rightStep = Math.round(-walkCycle * 4);
+      // Animated pixel boots (walk cycle, jump tuck, fall brace)
+      const leftStep = !player.onGround ? (player.vy < 0 ? -3 : 2) : Math.round(walkCycle * 4);
+      const rightStep = !player.onGround ? (player.vy < 0 ? 3 : -2) : Math.round(-walkCycle * 4);
+      const bootY = !player.onGround && player.vy < 0 ? -8 : -6;
       ctx.fillStyle = '#0f172a';
-      ctx.fillRect(-8 + leftStep, -6, 6, 6);
-      ctx.fillRect(2 + rightStep, -6, 6, 6);
+      ctx.fillRect(-8 + leftStep, bootY, 6, 6);
+      ctx.fillRect(2 + rightStep, bootY, 6, 6);
       ctx.fillStyle = '#475569';
-      ctx.fillRect(-8 + leftStep, -6, 6, 2);
-      ctx.fillRect(2 + rightStep, -6, 6, 2);
+      ctx.fillRect(-8 + leftStep, bootY, 6, 2);
+      ctx.fillRect(2 + rightStep, bootY, 6, 2);
 
       ctx.restore();
     }
