@@ -144,7 +144,7 @@
   function createLevels() {
     return [
       {
-        name: 'Sunlit Shaft',
+        name: 'Beginner Cave',
         width: 2400,
         height: 760,
         bgTop: '#101b2e',
@@ -177,12 +177,10 @@
         ],
         crumbling: [],
         spikes: [
-          { x: 1120, y: 442, w: 72, h: 18 },
-          { x: 1740, y: 442, w: 48, h: 18 },
+          { x: 1140, y: 442, w: 48, h: 18 },
         ],
         enemies: [
-          { x: 1210, y: 432, minX: 1190, maxX: 1290, vx: 65 },
-          { x: 1660, y: 432, minX: 1630, maxX: 1720, vx: 70 },
+          { x: 1660, y: 432, minX: 1630, maxX: 1760, vx: 60 },
         ],
         checkpoints: [
           { x: 1020, y: 416 },
@@ -955,8 +953,12 @@
       if (rockCooldown <= 0 && fallingRocks.length < 4) {
         const offsetX = player.facing * (40 + Math.random() * 190) + (Math.random() - 0.5) * 80;
         const rx = Math.max(40, Math.min(level.width - 60, player.x + offsetX));
+        // Level 1 uses simpler, more forgiving falling rocks
+        const isBeginner = currentLevelIdx === 0;
         const roll = Math.random();
-        const type = roll < 0.38
+        const type = isBeginner
+          ? { size: 22, grav: 760, maxVy: 520, warn: 0.85, shake: 2.0, debris: 8, color: '#64748b' }
+          : roll < 0.38
           ? { size: 14, grav: 1450, maxVy: 920, warn: 0.4,  shake: 1.5, debris: 6,  color: '#64748b' } // Small fast pebble
           : roll < 0.78
           ? { size: 24, grav: 1120, maxVy: 760, warn: 0.55, shake: 3.0, debris: 10, color: '#475569' } // Medium rock
