@@ -1111,10 +1111,20 @@
 
   function drawBackground() {
     ctx.imageSmoothingEnabled = false;
+    const theme = currentLevelIdx === 0
+      ? { top: '#132a3e', mid: '#0d1b2a', bot: '#070e17', rock: '#0c1826', ridge: '#15283d', vine: '#0f766e', glow: 'rgba(126, 232, 250, 0.10)', spore: '#fef08a' }
+      : currentLevelIdx === 1
+      ? { top: '#1d1b38', mid: '#121126', bot: '#080712', rock: '#0e0d1f', ridge: '#1b1836', vine: '#4338ca', glow: 'rgba(167, 139, 250, 0.10)', spore: '#c4b5fd' }
+      : currentLevelIdx === 2
+      ? { top: '#2a153a', mid: '#180c24', bot: '#09040f', rock: '#14091f', ridge: '#27133b', vine: '#a21caf', glow: 'rgba(232, 121, 249, 0.12)', spore: '#f0abfc' }
+      : currentLevelIdx === 3
+      ? { top: '#3b1510', mid: '#210a08', bot: '#0d0302', rock: '#1a0705', ridge: '#30100b', vine: '#b45309', glow: 'rgba(251, 146, 60, 0.15)', spore: '#fdba74' }
+      : { top: '#0c2a2e', mid: '#07191c', bot: '#02080a', rock: '#051315', ridge: '#0f2c30', vine: '#0d9488', glow: 'rgba(45, 212, 191, 0.14)', spore: '#5eead4' };
+
     const grad = ctx.createLinearGradient(0, 0, 0, H);
-    grad.addColorStop(0, level ? level.bgTop : '#101b2e');
-    grad.addColorStop(0.55, '#0b1120');
-    grad.addColorStop(1, level ? level.bgBottom : '#06080f');
+    grad.addColorStop(0, theme.top);
+    grad.addColorStop(0.55, theme.mid);
+    grad.addColorStop(1, theme.bot);
     ctx.fillStyle = grad;
     ctx.fillRect(0, 0, W, H);
 
@@ -1124,31 +1134,38 @@
     const shaftOff = -((camera.x * 0.08) % 320);
     for (let x = shaftOff - 320; x < W + 320; x += 320) {
       const sg = ctx.createLinearGradient(x + 80, 0, x + 80, H * 0.85);
-      sg.addColorStop(0, accent + '18');
+      sg.addColorStop(0, theme.glow);
       sg.addColorStop(1, 'rgba(0,0,0,0)');
       ctx.fillStyle = sg;
       ctx.fillRect(Math.floor(x + 48), 0, 64, Math.floor(H * 0.85));
     }
 
+    // Extra volcanic under-glow in Lava Cave & Final Escape
+    if (currentLevelIdx >= 3) {
+      const ug = ctx.createLinearGradient(0, H * 0.45, 0, H);
+      ug.addColorStop(0, 'rgba(249, 115, 22, 0)');
+      ug.addColorStop(1, currentLevelIdx === 3 ? 'rgba(239, 68, 68, 0.24)' : 'rgba(20, 184, 166, 0.18)');
+      ctx.fillStyle = ug;
+      ctx.fillRect(0, Math.floor(H * 0.45), W, Math.ceil(H * 0.55));
+    }
+
     // Far pixel-art cave silhouettes (stalactites & vaulted pillars)
     const off1 = -Math.floor((camera.x * 0.14) % 240);
     for (let x = off1 - 240; x < W + 240; x += 240) {
-      // Stepped pixel stalactite
-      ctx.fillStyle = '#0a0f1d';
+      ctx.fillStyle = theme.rock;
       ctx.fillRect(x, 0, 120, 20);
       ctx.fillRect(x + 12, 20, 96, 20);
       ctx.fillRect(x + 28, 40, 64, 24);
       ctx.fillRect(x + 44, 64, 32, 28);
       ctx.fillRect(x + 52, 92, 16, 24);
 
-      // Stepped pixel stalagmite
       ctx.fillRect(x + 110, H - 140, 24, 140);
       ctx.fillRect(x + 98, H - 112, 48, 112);
       ctx.fillRect(x + 82, H - 80, 80, 80);
       ctx.fillRect(x + 66, H - 48, 112, 48);
 
       // Distant glowing crystal cluster speck
-      ctx.fillStyle = accent + '44';
+      ctx.fillStyle = accent + '55';
       ctx.fillRect(x + 118, H - 146, 6, 6);
       ctx.fillRect(x + 126, H - 138, 4, 8);
       ctx.fillRect(x + 56, 116, 6, 6);
@@ -1157,32 +1174,33 @@
     // Midground pixel-art cavern ridges & hanging vines
     const off2 = -Math.floor((camera.x * 0.3) % 192);
     for (let x = off2 - 192; x < W + 192; x += 192) {
-      ctx.fillStyle = '#111a2e';
+      ctx.fillStyle = theme.ridge;
       ctx.fillRect(x, H - 72, 192, 72);
       ctx.fillRect(x + 16, H - 96, 96, 24);
       ctx.fillRect(x + 32, H - 116, 48, 20);
       ctx.fillRect(x + 128, H - 88, 48, 16);
 
-      // Rim highlight
-      ctx.fillStyle = '#1e2c4a';
+      ctx.fillStyle = accent + '28';
       ctx.fillRect(x + 32, H - 116, 48, 4);
       ctx.fillRect(x + 16, H - 96, 96, 4);
 
       // Hanging pixel vine
-      ctx.fillStyle = '#134e4a';
+      ctx.fillStyle = theme.vine;
       ctx.fillRect(x + 90, 0, 4, 68);
       ctx.fillRect(x + 86, 24, 4, 8);
       ctx.fillRect(x + 94, 44, 4, 8);
-      ctx.fillStyle = accent + '88';
+      ctx.fillStyle = theme.spore;
       ctx.fillRect(x + 88, 68, 8, 6);
     }
 
     // Floating bioluminescent pixel spores
     for (const d of dustMotes) {
       const s = Math.max(2, Math.round(d.r * 1.5));
-      ctx.fillStyle = d.a > 0.38 ? accent + '99' : `rgba(210, 240, 255, ${d.a})`;
+      ctx.globalAlpha = d.a;
+      ctx.fillStyle = theme.spore;
       ctx.fillRect(Math.floor(d.x), Math.floor(d.y), s, s);
     }
+    ctx.globalAlpha = 1;
   }
 
   function drawPlatform(p, style = 'rock') {
