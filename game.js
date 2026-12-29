@@ -686,8 +686,9 @@
     player.squash += (1 - player.squash) * Math.min(1, dt * 14);
     if (player.invuln > 0) player.invuln = Math.max(0, player.invuln - dt);
 
-    // Fell out of world
-    if (player.y > level.height + 60) {
+    // Fell into lava / out of world
+    if (player.y + player.h > level.height - 26) {
+      spawnParticles(player.x + player.w / 2, level.height - 28, '#f97316', 14, 180);
       hurtPlayer();
     }
 
@@ -1053,6 +1054,26 @@
     for (const c of level.crumbling) {
       if (c.state !== 'gone') drawPlatform(c, 'crumble');
     }
+
+    // Bubbling pixel-art lava at bottom of gaps
+    const lavaY = level.height - 28;
+    ctx.fillStyle = '#dc2626';
+    ctx.fillRect(0, lavaY, level.width, 60);
+    ctx.fillStyle = '#f97316';
+    for (let x = 0; x < level.width; x += 24) {
+      const wave = Math.round(Math.sin(animTime * 4 + x * 0.08) * 3);
+      ctx.fillRect(x, lavaY - 2 + wave, 20, 6);
+      if (((x * 31) % 5) === 0) {
+        ctx.fillStyle = '#fde047';
+        ctx.fillRect(x + 6, lavaY - 4 + wave, 6, 3);
+        ctx.fillStyle = '#f97316';
+      }
+    }
+    const lavaGlow = ctx.createLinearGradient(0, lavaY - 44, 0, lavaY);
+    lavaGlow.addColorStop(0, 'rgba(249, 115, 22, 0)');
+    lavaGlow.addColorStop(1, 'rgba(249, 115, 22, 0.28)');
+    ctx.fillStyle = lavaGlow;
+    ctx.fillRect(0, lavaY - 44, level.width, 44);
 
     // Spikes
     ctx.fillStyle = '#e2e8f0';
