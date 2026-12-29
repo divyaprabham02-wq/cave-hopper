@@ -204,7 +204,7 @@
         ],
       },
       {
-        name: 'Crystal Grotto',
+        name: 'Rocky Tunnel',
         width: 2650,
         height: 820,
         bgTop: '#161433',
@@ -214,8 +214,12 @@
         portal: { x: 2490, y: 296 },
         platforms: [
           { x: 0, y: 600, w: 360, h: 220 },
+          // Narrow tunnel ceiling overhang
+          { x: 420, y: 360, w: 220, h: 48 },
           { x: 430, y: 540, w: 130, h: 26 },
           { x: 930, y: 500, w: 280, h: 320 },
+          // Narrow upper tunnel beam
+          { x: 980, y: 320, w: 200, h: 40 },
           // Wall jump shaft
           { x: 1320, y: 220, w: 44, h: 420 },
           { x: 1490, y: 320, w: 44, h: 500 },
@@ -229,8 +233,8 @@
           { x: 2650, y: 0, w: 40, h: 820 },
         ],
         moving: [
-          { x: 1750, y: 360, w: 96, h: 22, ax: 1740, ay: 340, bx: 1740, by: 480, speed: 1.8, t: 0 },
-          { x: 2120, y: 420, w: 110, h: 22, ax: 2100, ay: 450, bx: 2240, by: 360, speed: 1.6, t: 0.7 },
+          { x: 1750, y: 360, w: 96, h: 22, ax: 1740, ay: 340, bx: 1740, by: 480, speed: 2.1, t: 0 },
+          { x: 2120, y: 420, w: 110, h: 22, ax: 2100, ay: 450, bx: 2240, by: 360, speed: 2.0, t: 0.7 },
         ],
         crumbling: [
           { x: 630, y: 500, w: 110, h: 22 },
@@ -953,16 +957,22 @@
       if (rockCooldown <= 0 && fallingRocks.length < 4) {
         const offsetX = player.facing * (40 + Math.random() * 190) + (Math.random() - 0.5) * 80;
         const rx = Math.max(40, Math.min(level.width - 60, player.x + offsetX));
-        // Level 1 uses simpler, more forgiving falling rocks
         const isBeginner = currentLevelIdx === 0;
+        const speedBoost = 1 + currentLevelIdx * 0.14; // faster rocks in deeper levels
         const roll = Math.random();
-        const type = isBeginner
+        const base = isBeginner
           ? { size: 22, grav: 760, maxVy: 520, warn: 0.85, shake: 2.0, debris: 8, color: '#64748b' }
           : roll < 0.38
           ? { size: 14, grav: 1450, maxVy: 920, warn: 0.4,  shake: 1.5, debris: 6,  color: '#64748b' } // Small fast pebble
           : roll < 0.78
           ? { size: 24, grav: 1120, maxVy: 760, warn: 0.55, shake: 3.0, debris: 10, color: '#475569' } // Medium rock
           : { size: 36, grav: 860,  maxVy: 620, warn: 0.75, shake: 5.5, debris: 16, color: '#334155' }; // Heavy boulder
+        const type = {
+          ...base,
+          grav: base.grav * speedBoost,
+          maxVy: Math.min(1100, base.maxVy * speedBoost),
+          warn: Math.max(0.28, base.warn / Math.sqrt(speedBoost)),
+        };
         fallingRocks.push({
           x: rx,
           y: 36,
